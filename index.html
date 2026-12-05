@@ -586,6 +586,24 @@
             font-family: 'Courier New', monospace;
         }
 
+        .win5-race-name-input {
+            flex: 1;
+            min-width: 0;
+            background: #000;
+            border: 1px solid var(--dim-green);
+            color: var(--main-green);
+            border-radius: 4px;
+            padding: 3px 6px;
+            font-size: 0.68rem;
+            font-family: var(--font-family);
+            outline: none;
+            user-select: text;
+        }
+
+        .win5-race-name-input:focus {
+            border-color: var(--main-green);
+        }
+
         .win5-num-input {
             flex: 1;
             background: #000;
@@ -861,7 +879,7 @@
                 }
             };
 
-            horseImage.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAMAAAAvK2D7AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAAZQTFRF////00003Uf3eAAAAMElEQVR42u3XQQqAMBAEwSj+/83DgxB8wToIup302k3Nmtda+952932e53mvh18mCwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/C34mO3me53me53me53n/3AM4a1/vXwFvTAAAAABJRU5ErkJggg==';
+            horseImage.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAMAAAAvK2D7AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAAZQTFRF////00003Uf3eAAAAMElEQVR42u3XQQqAMBAEwSj+/83DgxB8wToIup302k3Nmtda+952932e53mvh18mCwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/C34mO3me53me53me53n/3AM4a1/vXwFvTAAAAABJRU5ErkJggg==';
         })();
 
         // --- 2. 背景 Matrix Digital Rain ---
@@ -934,11 +952,14 @@
 
         function createDefaultWin5Day() {
             const legs = {};
+            const raceNames = {};
             for (let l = 1; l <= WIN5_LEGS; l++) {
                 legs[l] = [];
+                raceNames[l] = '';
             }
             return {
                 date: '',
+                raceNames: raceNames,
                 legs: legs
             };
         }
@@ -1080,6 +1101,7 @@
                         if (!rawDay) continue;
                         nextWin5.days[d].date = rawDay.date || '';
                         for (let l = 1; l <= WIN5_LEGS; l++) {
+                            nextWin5.days[d].raceNames[l] = (rawDay.raceNames && rawDay.raceNames[l]) || '';
                             const rawList = (rawDay.legs && rawDay.legs[l]) || [];
                             if (Array.isArray(rawList)) {
                                 nextWin5.days[d].legs[l] = rawList
@@ -1226,6 +1248,17 @@
             saveState();
         }
 
+        function updateWin5RaceName(dayNum, legNum, nameVal) {
+            if (!state.win5.days[dayNum]) {
+                state.win5.days[dayNum] = createDefaultWin5Day();
+            }
+            if (!state.win5.days[dayNum].raceNames) {
+                state.win5.days[dayNum].raceNames = {};
+            }
+            state.win5.days[dayNum].raceNames[legNum] = nameVal;
+            saveState();
+        }
+
         function addWin5Horses(dayNum, legNum, rawInput) {
             if (!rawInput) return;
             const tokens = rawInput.split(/[\s,、，/]+/);
@@ -1281,6 +1314,7 @@
 
             for (let d = 1; d <= WIN5_DAYS; d++) {
                 const dayData = state.win5.days[d] || createDefaultWin5Day();
+                const raceNames = dayData.raceNames || {};
                 const card = document.createElement('div');
                 card.className = 'win5-day-card';
 
@@ -1313,6 +1347,14 @@
                     legLabel.className = 'win5-leg-label';
                     legLabel.textContent = `WIN${l}`;
 
+                    const raceNameInput = document.createElement('input');
+                    raceNameInput.type = 'text';
+                    raceNameInput.className = 'win5-race-name-input';
+                    raceNameInput.placeholder = 'レース名';
+                    raceNameInput.value = raceNames[l] || '';
+                    raceNameInput.setAttribute('aria-label', `${d}日目 WIN${l} レース名`);
+                    raceNameInput.addEventListener('input', (e) => updateWin5RaceName(d, l, e.target.value));
+
                     const numInput = document.createElement('input');
                     numInput.type = 'text';
                     numInput.inputMode = 'numeric';
@@ -1336,6 +1378,7 @@
                     });
 
                     legTop.appendChild(legLabel);
+                    legTop.appendChild(raceNameInput);
                     legTop.appendChild(numInput);
                     legTop.appendChild(addBtn);
 
