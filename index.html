@@ -604,6 +604,23 @@
             border-color: var(--main-green);
         }
 
+        .win5-weight-select {
+            background: #000;
+            border: 1px solid var(--dim-green);
+            color: var(--main-green);
+            border-radius: 4px;
+            padding: 3px 4px;
+            font-size: 0.66rem;
+            font-family: 'Courier New', monospace;
+            outline: none;
+            width: 68px;
+            flex-shrink: 0;
+        }
+
+        .win5-weight-select:focus {
+            border-color: var(--main-green);
+        }
+
         .win5-num-input {
             flex: 1;
             background: #000;
@@ -636,8 +653,8 @@
         .win5-chips {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
-            min-height: 22px;
+            gap: 6px;
+            min-height: 28px;
         }
 
         .win5-chip-group {
@@ -651,8 +668,8 @@
             border-right: none;
             color: #fff;
             border-radius: 4px 0 0 4px;
-            padding: 2px 6px;
-            font-size: 0.68rem;
+            padding: 4px 8px;
+            font-size: 0.92rem;
             font-weight: bold;
             font-family: 'Courier New', monospace;
             cursor: pointer;
@@ -676,8 +693,8 @@
             border: 1px solid var(--dim-green);
             color: #888888;
             border-radius: 0 4px 4px 0;
-            padding: 2px 5px;
-            font-size: 0.65rem;
+            padding: 4px 7px;
+            font-size: 0.85rem;
             font-weight: bold;
             font-family: 'Courier New', monospace;
             cursor: pointer;
@@ -953,13 +970,16 @@
         function createDefaultWin5Day() {
             const legs = {};
             const raceNames = {};
+            const weightTypes = {};
             for (let l = 1; l <= WIN5_LEGS; l++) {
                 legs[l] = [];
                 raceNames[l] = '';
+                weightTypes[l] = '';
             }
             return {
                 date: '',
                 raceNames: raceNames,
+                weightTypes: weightTypes,
                 legs: legs
             };
         }
@@ -1102,6 +1122,7 @@
                         nextWin5.days[d].date = rawDay.date || '';
                         for (let l = 1; l <= WIN5_LEGS; l++) {
                             nextWin5.days[d].raceNames[l] = (rawDay.raceNames && rawDay.raceNames[l]) || '';
+                            nextWin5.days[d].weightTypes[l] = (rawDay.weightTypes && rawDay.weightTypes[l]) || '';
                             const rawList = (rawDay.legs && rawDay.legs[l]) || [];
                             if (Array.isArray(rawList)) {
                                 nextWin5.days[d].legs[l] = rawList
@@ -1259,6 +1280,17 @@
             saveState();
         }
 
+        function updateWin5WeightType(dayNum, legNum, weightVal) {
+            if (!state.win5.days[dayNum]) {
+                state.win5.days[dayNum] = createDefaultWin5Day();
+            }
+            if (!state.win5.days[dayNum].weightTypes) {
+                state.win5.days[dayNum].weightTypes = {};
+            }
+            state.win5.days[dayNum].weightTypes[legNum] = weightVal;
+            saveState();
+        }
+
         function addWin5Horses(dayNum, legNum, rawInput) {
             if (!rawInput) return;
             const tokens = rawInput.split(/[\s,、，/]+/);
@@ -1315,6 +1347,7 @@
             for (let d = 1; d <= WIN5_DAYS; d++) {
                 const dayData = state.win5.days[d] || createDefaultWin5Day();
                 const raceNames = dayData.raceNames || {};
+                const weightTypes = dayData.weightTypes || {};
                 const card = document.createElement('div');
                 card.className = 'win5-day-card';
 
@@ -1355,6 +1388,18 @@
                     raceNameInput.setAttribute('aria-label', `${d}日目 WIN${l} レース名`);
                     raceNameInput.addEventListener('input', (e) => updateWin5RaceName(d, l, e.target.value));
 
+                    const weightSelect = document.createElement('select');
+                    weightSelect.className = 'win5-weight-select';
+                    weightSelect.setAttribute('aria-label', `${d}日目 WIN${l} 斤量`);
+                    ['', '定量', '別定', 'ハンデ'].forEach(wVal => {
+                        const opt = document.createElement('option');
+                        opt.value = wVal;
+                        opt.textContent = wVal === '' ? '斤量' : wVal;
+                        weightSelect.appendChild(opt);
+                    });
+                    weightSelect.value = weightTypes[l] || '';
+                    weightSelect.addEventListener('change', (e) => updateWin5WeightType(d, l, e.target.value));
+
                     const numInput = document.createElement('input');
                     numInput.type = 'text';
                     numInput.inputMode = 'numeric';
@@ -1379,6 +1424,7 @@
 
                     legTop.appendChild(legLabel);
                     legTop.appendChild(raceNameInput);
+                    legTop.appendChild(weightSelect);
                     legTop.appendChild(numInput);
                     legTop.appendChild(addBtn);
 
