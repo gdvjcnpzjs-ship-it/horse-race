@@ -1261,6 +1261,9 @@
         }
 
         function resetSelections() {
+            if (!window.confirm('選択内容とレース情報をリセットしますか？')) {
+                return;
+            }
             const raceObj = getCurrentRaceObj();
             raceObj.name = '';
             raceObj.horses = {};
@@ -1346,6 +1349,9 @@
         }
 
         function resetWin5Day(dayNum) {
+            if (!window.confirm(`${dayNum}日目のWIN5データをリセットしますか？`)) {
+                return;
+            }
             state.win5.days[dayNum] = createDefaultWin5Day();
             saveState();
             renderWin5UI();
